@@ -43,6 +43,15 @@ adhd-children-therapy/
 ## 当前本地路径
 ```
 ~/多动症儿童治愈小游戏/
+├── README.md
+├── PROJECT_NOTES.md
+├── .gitignore
+├── games/
+│   └── golf/
+│       ├── index.html   ← 主游戏
+│       └── README.md
+├── eeg/                 ← 占位，待开发
+└── assessment/          ← 占位，待开发
 ```
 
 ---
@@ -62,6 +71,9 @@ adhd-children-therapy/
   - 球飞行动画 + 落点判定
   - 多个球洞关卡
   - 难度系统（摆动速度）
+
+- [x] 整理目录结构（games/golf/, eeg/, assessment/，根目录 README.md）
+- [x] 上传 GitHub：https://github.com/haozhew06/adhd-children-therapy
 
 **待开发（下一优先级）：**
 - [ ] 专注力评分系统：记录每次击球的三指标精度，可视化历史

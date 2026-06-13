@@ -212,9 +212,9 @@ const ctx    = canvas.getContext('2d');
 
 let difficulty = 2;
 let courseIdx  = 0;
-let totalScore = 0; // relative to par
+let totalScore = 0;
 
-let phase      = 'idle';   // idle | dir | pow | acc | flying | done
+let phase      = 'idle';
 let dirAngle   = 0;
 let dirLocked  = false;
 let powValue   = 0;
@@ -230,7 +230,6 @@ let strokes    = 0;
 let raf        = null;
 let lastTime   = 0;
 
-// Flying state
 let flyX, flyY, flyVX, flyVY, flyDist;
 let flyTrail   = [];
 
@@ -296,7 +295,6 @@ function draw() {
 }
 
 function drawCourse() {
-  // Fairway gradient
   const grad = ctx.createLinearGradient(0,0,canvas.width,canvas.height);
   grad.addColorStop(0,   '#2d5a27');
   grad.addColorStop(0.5, '#3a6e32');
@@ -304,7 +302,6 @@ function drawCourse() {
   ctx.fillStyle = grad;
   ctx.fillRect(0,0,canvas.width,canvas.height);
 
-  // Grid subtle
   ctx.strokeStyle = 'rgba(255,255,255,0.04)';
   ctx.lineWidth   = 1;
   for (let x=0; x<canvas.width; x+=40) {
@@ -314,7 +311,6 @@ function drawCourse() {
     ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(canvas.width,y); ctx.stroke();
   }
 
-  // Obstacles
   const obs = COURSES[courseIdx].obstacles;
   obs.forEach(o => {
     if (o.type === 'water') {
@@ -338,7 +334,6 @@ function drawCourse() {
     }
   });
 
-  // Guide dotted line ball → hole
   if (phase === 'idle') {
     ctx.setLineDash([6,8]);
     ctx.strokeStyle = 'rgba(255,255,255,0.15)';
@@ -352,27 +347,22 @@ function drawCourse() {
 }
 
 function drawHole() {
-  // Shadow
   ctx.fillStyle = 'rgba(0,0,0,0.3)';
   ctx.beginPath(); ctx.ellipse(holeX+3, holeY+4, 16, 10, 0, 0, Math.PI*2); ctx.fill();
-  // Cup
   ctx.fillStyle = '#111';
   ctx.beginPath(); ctx.arc(holeX, holeY, 14, 0, Math.PI*2); ctx.fill();
   ctx.strokeStyle = '#555';
   ctx.lineWidth = 2;
   ctx.stroke();
-  // Flag pole
   ctx.strokeStyle = '#ddd';
   ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(holeX, holeY-2); ctx.lineTo(holeX, holeY-34); ctx.stroke();
-  // Flag
   ctx.fillStyle = '#ff4444';
   ctx.beginPath();
   ctx.moveTo(holeX, holeY-34);
   ctx.lineTo(holeX+16, holeY-26);
   ctx.lineTo(holeX, holeY-18);
   ctx.fill();
-  // Label
   ctx.fillStyle = 'rgba(255,255,255,0.6)';
   ctx.font = '11px sans-serif';
   ctx.textAlign = 'center';
@@ -382,10 +372,8 @@ function drawHole() {
 function drawBall() {
   const x = (phase === 'flying') ? flyX : ballX;
   const y = (phase === 'flying') ? flyY : ballY;
-  // Shadow
   ctx.fillStyle = 'rgba(0,0,0,0.25)';
   ctx.beginPath(); ctx.ellipse(x+3, y+4, 9, 5, 0, 0, Math.PI*2); ctx.fill();
-  // Ball
   const g = ctx.createRadialGradient(x-3, y-3, 1, x, y, 10);
   g.addColorStop(0, '#ffffff');
   g.addColorStop(1, '#cccccc');
@@ -421,7 +409,6 @@ function drawDirectionArrow(frozen) {
   ctx.moveTo(ballX, ballY);
   ctx.lineTo(ax, ay);
   ctx.stroke();
-  // Arrowhead
   const angle = dirAngle;
   ctx.fillStyle = frozen ? '#00ff88' : '#ffcc00';
   ctx.beginPath();
@@ -431,8 +418,6 @@ function drawDirectionArrow(frozen) {
   ctx.closePath();
   ctx.fill();
   ctx.restore();
-
-  // Direction label
   if (!frozen) {
     const deg = ((dirAngle * 180 / Math.PI) % 360 + 360) % 360;
     document.getElementById('val-dir').textContent = Math.round(deg) + '°';
@@ -442,18 +427,14 @@ function drawDirectionArrow(frozen) {
 function drawPowerBar(frozen) {
   const bx = ballX + 20, by = ballY - 80;
   const bw = 80, bh = 14;
-  // Background
   ctx.fillStyle = 'rgba(0,0,0,0.5)';
   ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 4); ctx.fill();
-  // Fill
   const color = frozen ? '#00ff88' : (powValue > 0.8 ? '#ff4444' : powValue > 0.5 ? '#ffaa00' : '#44cc44');
   ctx.fillStyle = color;
   ctx.beginPath(); ctx.roundRect(bx, by, bw * powValue, bh, 4); ctx.fill();
-  // Border
   ctx.strokeStyle = frozen ? '#00ff88' : '#888';
   ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 4); ctx.stroke();
-  // Label
   ctx.fillStyle = '#fff';
   ctx.font = '10px sans-serif';
   ctx.textAlign = 'left';
@@ -466,11 +447,9 @@ function drawAccuracyBar() {
   const cfg = DIFFICULTIES[difficulty];
   const winW = bw * cfg.accWindow;
 
-  // Background
   ctx.fillStyle = 'rgba(0,0,0,0.5)';
   ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 4); ctx.fill();
 
-  // Target window (center)
   const winX = bx + (bw - winW) / 2;
   ctx.fillStyle = 'rgba(0,255,136,0.25)';
   ctx.beginPath(); ctx.roundRect(winX, by, winW, bh, 2); ctx.fill();
@@ -478,12 +457,10 @@ function drawAccuracyBar() {
   ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.roundRect(winX, by, winW, bh, 2); ctx.stroke();
 
-  // Cursor
   const cx = bx + accValue * bw;
   ctx.fillStyle = '#ffcc00';
   ctx.beginPath(); ctx.arc(cx, by + bh/2, 6, 0, Math.PI*2); ctx.fill();
 
-  // Border
   ctx.strokeStyle = '#888';
   ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 4); ctx.stroke();
@@ -500,15 +477,13 @@ function startFlight() {
   const maxDist = 350;
   const speed   = 200;
 
-  // Accuracy: how close cursor is to center of window
   const center    = 0.5;
   const winHalf   = cfg.accWindow / 2;
   const distFromC = Math.abs(accValue - center);
   const inWindow  = distFromC <= winHalf;
-  const accScore  = inWindow ? (1 - distFromC / winHalf) : 0; // 0..1
+  const accScore  = inWindow ? (1 - distFromC / winHalf) : 0;
 
-  // Deviation angle from inaccuracy
-  const maxDev = (1 - accScore) * (Math.PI / 4); // up to 45°
+  const maxDev   = (1 - accScore) * (Math.PI / 4);
   const devAngle = (Math.random() * 2 - 1) * maxDev;
   const finalAngle = dirAngle + devAngle;
 
@@ -524,7 +499,7 @@ function startFlight() {
 }
 
 function stepFlight(dt) {
-  const step   = Math.sqrt(flyVX*flyVX + flyVY*flyVY) * dt;
+  const step = Math.sqrt(flyVX*flyVX + flyVY*flyVY) * dt;
   flyDist -= step;
 
   if (flyDist <= 0) {
@@ -537,18 +512,15 @@ function stepFlight(dt) {
   flyTrail.push({ x: flyX, y: flyY });
   if (flyTrail.length > 80) flyTrail.shift();
 
-  // Bounce off walls
   if (flyX < 10 || flyX > canvas.width-10)  { flyVX *= -0.7; flyX = Math.max(10, Math.min(canvas.width-10,  flyX)); }
   if (flyY < 10 || flyY > canvas.height-10) { flyVY *= -0.7; flyY = Math.max(10, Math.min(canvas.height-10, flyY)); }
 
-  // Obstacle collision
   const obs = COURSES[courseIdx].obstacles;
   obs.forEach(o => {
     const dx = flyX - o.x, dy = flyY - o.y;
     const dist = Math.sqrt(dx*dx + dy*dy);
     if (dist < o.r + 8) {
       if (o.type === 'water') {
-        // Ball drops in water — stop early with penalty feel
         flyDist = 0;
         setMessage('💧 落入水中！球退回原位');
         setTimeout(() => {
@@ -561,12 +533,11 @@ function stepFlight(dt) {
         return;
       }
       if (o.type === 'sand' || o.type === 'bush') {
-        flyDist *= 0.3; // slow down significantly
+        flyDist *= 0.3;
       }
     }
   });
 
-  // Check hole-in
   const dHx = flyX - holeX, dHy = flyY - holeY;
   const dH  = Math.sqrt(dHx*dHx + dHy*dHy);
   if (dH < 18) {
@@ -580,7 +551,6 @@ function landBall() {
   ballX = flyX; ballY = flyY;
   flyTrail = [];
 
-  // Check landing near hole
   const dx = ballX - holeX, dy = ballY - holeY;
   const d  = Math.sqrt(dx*dx + dy*dy);
   if (d < 18) {
@@ -590,9 +560,8 @@ function landBall() {
 
   phase = 'idle';
   resetIndicators();
-
   const dist = Math.round(d);
-  if (dist < 50)      setMessage(`📍 很近了！距洞口 ${dist}px — 按空格继续`);
+  if (dist < 50)       setMessage(`📍 很近了！距洞口 ${dist}px — 按空格继续`);
   else if (dist < 120) setMessage(`📍 距洞口 ${dist}px — 按空格继续`);
   else                 setMessage(`📍 距洞口 ${dist}px — 按空格继续`);
 }
@@ -605,16 +574,16 @@ function showHoleResult() {
   totalScore += diff;
 
   let title, rating;
-  if      (strokes === 1)       { title = '🏆 ホールインワン！'; rating = '完美！你太厉害了！'; }
-  else if (diff === -2)          { title = '🦅 老鹰！'; rating = '两杆省！专注力超强！'; }
-  else if (diff === -1)          { title = '🐦 小鸟！'; rating = '一杆省！非常棒！'; }
-  else if (diff ===  0)          { title = '✅ 平标准杆'; rating = '刚好标准杆，稳定！'; }
-  else if (diff ===  1)          { title = '😅 超出一杆'; rating = '多打一杆，继续努力！'; }
-  else                           { title = '💪 继续加油！'; rating = `超出 ${diff} 杆，专注力训练中…`; }
+  if      (strokes === 1) { title = '🏆 一杆进洞！';  rating = '完美！你太厉害了！'; }
+  else if (diff === -2)   { title = '🦅 老鹰！';       rating = '两杆省！专注力超强！'; }
+  else if (diff === -1)   { title = '🐦 小鸟！';       rating = '一杆省！非常棒！'; }
+  else if (diff ===  0)   { title = '✅ 平标准杆';     rating = '刚好标准杆，稳定！'; }
+  else if (diff ===  1)   { title = '😅 超出一杆';     rating = '多打一杆，继续努力！'; }
+  else                    { title = '💪 继续加油！';   rating = `超出 ${diff} 杆，专注力训练中…`; }
 
-  document.getElementById('overlay-title').textContent    = title;
-  document.getElementById('overlay-strokes').textContent  = `第 ${courseIdx+1} 洞 · ${strokes} 杆 （标准杆 ${par}）`;
-  document.getElementById('overlay-rating').textContent   = rating;
+  document.getElementById('overlay-title').textContent   = title;
+  document.getElementById('overlay-strokes').textContent = `第 ${courseIdx+1} 洞 · ${strokes} 杆 （标准杆 ${par}）`;
+  document.getElementById('overlay-rating').textContent  = rating;
 
   const scoreBtn = document.getElementById('overlay-btn');
   if (courseIdx >= COURSES.length - 1) {
@@ -634,14 +603,14 @@ function nextHole() {
 }
 
 function showFinalScore() {
-  const par    = COURSES.reduce((s,c) => s+c.par, 0);
-  const total  = totalScore;
-  const sign   = total > 0 ? '+' : '';
-  document.getElementById('overlay-title').textContent    = '🏁 游戏结束！';
-  document.getElementById('overlay-strokes').textContent  = `总成绩：标准杆 ${par}  ·  你打了 ${par + total} 杆`;
-  document.getElementById('overlay-rating').textContent   = `${sign}${total} 相对标准杆`;
-  document.getElementById('overlay-btn').textContent      = '重新开始';
-  document.getElementById('overlay-btn').onclick          = restartGame;
+  const par   = COURSES.reduce((s,c) => s+c.par, 0);
+  const total = totalScore;
+  const sign  = total > 0 ? '+' : '';
+  document.getElementById('overlay-title').textContent   = '🏁 游戏结束！';
+  document.getElementById('overlay-strokes').textContent = `总成绩：标准杆 ${par}  ·  你打了 ${par + total} 杆`;
+  document.getElementById('overlay-rating').textContent  = `${sign}${total} 相对标准杆`;
+  document.getElementById('overlay-btn').textContent     = '重新开始';
+  document.getElementById('overlay-btn').onclick         = restartGame;
 }
 
 function restartGame() {
@@ -654,7 +623,7 @@ function restartGame() {
 function handleSpace() {
   if (phase === 'idle') {
     phase = 'dir';
-    dirAngle = Math.atan2(holeY - ballY, holeX - ballX); // start pointing at hole
+    dirAngle = Math.atan2(holeY - ballY, holeX - ballX);
     setIndicatorActive('dir');
     setMessage('① 方向：空格锁定角度');
     strokes++;
@@ -700,8 +669,8 @@ window.addEventListener('keydown', e => {
   if (e.key === '3') setDifficulty(3);
 });
 
-// ─── EEG INTERFACE (reserved for future use) ─────────────────────────────────
-// Call window.triggerLock() to replicate a Space key press from EEG signal.
+// ─── EEG INTERFACE ───────────────────────────────────────────────────────────
+// 将来脑电波信号调用此函数替代空格键
 window.triggerLock = function() { handleSpace(); };
 
 // ─── DIFFICULTY ───────────────────────────────────────────────────────────────
@@ -726,8 +695,7 @@ function setMessage(msg) {
 function resetIndicators() {
   dirLocked = powLocked = accLocked = false;
   ['dir','pow','acc'].forEach(id => {
-    const el = document.getElementById('ind-'+id);
-    el.className = 'ctrl-indicator';
+    document.getElementById('ind-'+id).className = 'ctrl-indicator';
   });
   document.getElementById('val-dir').textContent = '—';
   document.getElementById('val-pow').textContent = '—';
@@ -741,7 +709,6 @@ function setIndicatorLocked(id) {
   document.getElementById('ind-'+id).className = 'ctrl-indicator locked';
 }
 
-// HUD init
 setDifficulty(2);
 </script>
 </body>
