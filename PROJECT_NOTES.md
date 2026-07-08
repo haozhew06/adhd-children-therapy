@@ -1,99 +1,124 @@
-# 多动症儿童专注力高尔夫游戏 — 项目笔记
+# 多动症儿童治愈小游戏 - 项目笔记
 
-> 每次对话开始时Claude读取此文件了解项目状态，结束时更新。
+> 每次对话开始时 Claude 读取此文件了解项目状态，结束时更新。
+
+**GitHub**: https://github.com/haozhew06/adhd-children-therapy.git
 
 ---
 
-## 项目目标
-为多动症儿童设计一款训练专注力的高尔夫小游戏。
-- **最终形态**：脑电波（EEG）信号控制击球（专注度 → 三个击球指标）
-- **当前阶段**：键盘控制原型，验证游戏机制
+## 目录结构
 
-## 核心设计决策
-| 决策 | 选择 | 原因 |
-|------|------|------|
-| 当前视角 | 2D俯视 | 开发简单，清晰展示方向/距离 |
-| 未来视角 | 3D + 地图数据 | 视觉沉浸感，接入真实地形 |
-| 击球交互 | 时序按键（Space锁定） | 最贴近脑电波"专注即控制"逻辑 |
-| 目标用户 | 全年龄段，难度可调 | 覆盖不同ADHD程度儿童 |
-| 技术栈 | HTML5 Canvas + 原生JS | 无依赖，浏览器直接运行 |
-
-## 三个击球指标
-1. **方向（Direction）**：箭头绕球旋转，Space锁定角度
-2. **力度（Power）**：能量条往返摆动，Space锁定力度
-3. **准确度（Accuracy）**：光标在目标区移动，Space锁定精度
-
-## GitHub 仓库
 ```
-https://github.com/haozhew06/adhd-children-therapy.git
-```
-
-## 文件结构（规划）
-```
-adhd-children-therapy/
-├── games/
-│   ├── golf/          ← 当前这个游戏
-│   ├── (未来) focus-puzzle/
-│   └── (未来) rhythm-game/
-├── eeg/               ← 脑电波接口适配层
-├── assessment/        ← 检测工具
-└── README.md
-```
-
-## 当前本地路径
-```
-~/多动症儿童治愈小游戏/
-├── README.md
+多动症儿童治愈小游戏/
 ├── PROJECT_NOTES.md
-├── .gitignore
 ├── games/
-│   └── golf/
-│       ├── index.html   ← 主游戏
-│       └── README.md
-├── eeg/                 ← 占位，待开发
-└── assessment/          ← 占位，待开发
+│   ├── golf/
+│   │   ├── index.html            ← 2D HTML5 版本（完成）
+│   │   └── GolfGame/             ← Unity 3D 版本（主要开发中）
+│   │       └── Assets/
+│   │           ├── Editor/
+│   │           │   └── UIBuilder.cs
+│   │           ├── Scripts/
+│   │           │   ├── GameManager.cs
+│   │           │   ├── BallController.cs
+│   │           │   ├── CameraController.cs
+│   │           │   ├── DirectionArrow.cs
+│   │           │   └── UIManager.cs
+│   │           └── Scenes/GolfScene.unity
 ```
+
+---
+
+## Unity 项目配置
+
+- **Unity**: 6.5 (6000.5.2f1)，URP，Apple Silicon Mac
+- **Input System**: Active Input Handling → Both
+
+---
+
+## 游戏机制
+
+### 三阶段击球（空格键依次锁定）
+
+```
+Idle → Direction → Arc → Power → Flying → Done
+```
+
+| 阶段 | 空格效果 | 箭头表现 |
+|------|---------|---------|
+| Direction | 锁定水平方向角 | 黄色，水平旋转 |
+| Arc | 锁定击球弧度（0=平射，1=高弧） | 绿色，仰角摆动 |
+| Power | 锁定击球力度 | 绿色，长度随力度增长 |
+
+### EEG 接口
+```csharp
+GameManager.Instance.TriggerLock(); // 脑电波峰值时调用，替代空格键
+```
+
+---
+
+## 场景对象
+
+| 对象 | 关键设置 |
+|------|---------|
+| Plane | 材质 GrassMat（绿色） |
+| Ball | Rigidbody: Drag=1.5, AngularDrag=2；材质 BallMat（白色） |
+| Hole | CapsuleCollider IsTrigger=true，Tag="Hole"；材质 HoleMat（黑色） |
+| GameManager | 挂 GameManager + UIManager |
+| DirectionArrow | 挂 LineRenderer（材质 Sprites-Default）+ DirectionArrow |
+| Canvas | UIBuilder 自动生成，Screen Space Overlay |
+
+---
+
+## 脚本说明
+
+### GameManager.cs
+- `Phase`：Idle / Direction / Arc / Power / Flying / Done
+- `NextHole()`：holeNumber++，重置球和分数
+- `TriggerLock()`：EEG 接口
+
+### BallController.cs
+- `Launch(angleYDeg, power, arc, maxForce)` — arc 控制 Y 分量 Lerp(0.05, 0.65)
+- 停止检测速度阈值 stopThreshold = 0.08
+
+### DirectionArrow.cs
+- Direction：黄色，水平，固定长度
+- Arc：绿色，仰角随 ArcValue 实时摆动
+- Power：绿色，仰角锁定，长度随 PowerValue 增长
+
+### UIManager.cs
+- 所有字段 null-safe，无 UI 时回退 Debug.Log
+- `btnNextHole.onClick` 在 Start() 绑定 → `GameManager.NextHole()`
+
+### UIBuilder.cs（Editor）
+- **Tools → ⛳ Build Golf UI**：删旧 Canvas 重建，自动绑定所有字段
+- 弧度条：竖向，右侧；力度条：横向，底部
+
+---
+
+## 待办
+
+- [ ] 球飞出边界（Out of Bounds）处理
+- [ ] 击球 / 进洞音效
+- [ ] 多个球洞
+- [ ] 弹道预测虚线
+- [ ] EEG 适配层
 
 ---
 
 ## 开发日志
 
-### 会话 1 — 2026-06-13
-**已完成：**
-- [x] 确定项目方向和技术方案
-- [x] 创建项目笔记
-- [x] 构建 v1 键盘控制高尔夫游戏（index.html）
-  - 俯视2D球场，Canvas渲染
-  - 时序按键三段式击球机制
-  - 方向指示器（旋转箭头）
-  - 力度条（往返动画）
-  - 准确度指示器（移动光标）
-  - 球飞行动画 + 落点判定
-  - 多个球洞关卡
-  - 难度系统（摆动速度）
+### Session 1
+- 2D HTML5 版本完成（4 种主题）
+- 三阶段锁定：方向 → 力度 → 准确度
 
-- [x] 整理目录结构（games/golf/, eeg/, assessment/，根目录 README.md）
-- [x] 上传 GitHub：https://github.com/haozhew06/adhd-children-therapy
+### Session 2
+- Unity 3D 基础框架搭建
+- 修复 Input System 冲突、UIManager null 引用
 
-**待开发（下一优先级）：**
-- [ ] 专注力评分系统：记录每次击球的三指标精度，可视化历史
-- [ ] 难度曲线自适应：连续成功 → 加速；连续失败 → 减速
-- [ ] 音效反馈
-- [ ] 障碍物（沙坑、水池）
-- [ ] 多球洞完整课程（9洞/18洞）
-- [ ] 数据导出（为将来对接EEG做准备）
-- [ ] EEG接口适配层（脑电波替代键盘输入）
-
-**已知问题/待确认：**
-- 无
-
----
-
-## 脑电波接入规划（未来）
-```
-EEG设备 → 原始信号 → 专注度指数(0-100)
-                              ↓
-                    映射到三个击球指标
-                    专注度峰值 → 触发锁定
-```
-建议预留 `window.triggerLock()` 接口，将来EEG替代Space键调用。
+### Session 3
+- 球减速修复（Drag/AngularDrag）
+- Canvas UI 完成：HUD / 提示 / 力度条 / 弧度条（竖向）/ 结算面板
+- 第三阶段改为弧度（击球仰角），顺序：Direction → Arc → Power
+- 箭头可视化：Arc 仰角摆动，Power 长度变化
+- 场景材质、Next Hole 按钮、LineRenderer 材质修复
