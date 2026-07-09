@@ -105,6 +105,16 @@ public class GameManager : MonoBehaviour
     public void OnBallInHole()
     {
         Phase = GamePhase.Done;
+
+        // 积分奖励：Hole-in-one=50, Eagle=40, Birdie=30, Par=20, Bogey+=10
+        int diff   = Strokes - par;
+        int reward = Strokes == 1 ? 50 :
+                     diff <= -2  ? 40 :
+                     diff == -1  ? 30 :
+                     diff ==  0  ? 20 : 10;
+        SaveSystem.Instance?.AddCoins(reward);
+        SaveSystem.Instance?.RecordHoleComplete();
+
         UIManager.Instance?.ShowHoleResult(Strokes, par);
     }
 

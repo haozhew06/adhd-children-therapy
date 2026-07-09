@@ -15,7 +15,7 @@ public static class UIBuilder
     public static void Build()
     {
         // ── 若已有 Canvas，先删掉重建 ───────────────────────────
-        var existCanvas = Object.FindFirstObjectByType<Canvas>();
+        var existCanvas = Object.FindAnyObjectByType<Canvas>();
         if (existCanvas != null)
         {
             Undo.DestroyObjectImmediate(existCanvas.gameObject);
@@ -33,7 +33,7 @@ public static class UIBuilder
         cv.AddComponent<GraphicRaycaster>();
 
         // ── EventSystem ─────────────────────────────────────────
-        if (Object.FindFirstObjectByType<EventSystem>() == null)
+        if (Object.FindAnyObjectByType<EventSystem>() == null)
         {
             var es = new GameObject("EventSystem");
             es.AddComponent<EventSystem>();
@@ -83,23 +83,38 @@ public static class UIBuilder
         // ── 结算面板（居中遮罩）─────────────────────────────────
         var rpGO = MakePanel(cv.transform, "Result_Panel",
             new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-            Vector2.zero, new Vector2(500, 300));
+            Vector2.zero, new Vector2(500, 320));
         rpGO.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.88f);
-        var tTitle  = MakeLabel(rpGO.transform, "Text_Result_Title",  "", 42, new Vector2(0,  80));
-        var tDetail = MakeLabel(rpGO.transform, "Text_Result_Detail", "", 24, new Vector2(0,  20));
+        var tTitle  = MakeLabel(rpGO.transform, "Text_Result_Title",  "", 42, new Vector2(0,  100));
+        var tDetail = MakeLabel(rpGO.transform, "Text_Result_Detail", "", 22, new Vector2(0,   36));
+        tDetail.GetComponent<RectTransform>().sizeDelta = new Vector2(420, 54);
+
+        // Next Hole 按钮（左）
         var btnGO   = new GameObject("Btn_Next");
         btnGO.transform.SetParent(rpGO.transform, false);
         btnGO.AddComponent<Image>().color = new Color(0.15f, 0.6f, 0.15f);
         var btn   = btnGO.AddComponent<Button>();
         var btnRT = btnGO.GetComponent<RectTransform>();
         btnRT.anchorMin = btnRT.anchorMax = new Vector2(0.5f, 0f);
-        btnRT.anchoredPosition = new Vector2(0, 45);
-        btnRT.sizeDelta = new Vector2(210, 52);
-        MakeLabel(btnGO.transform, "BtnLabel", "Next Hole ->", 22, Vector2.zero);
+        btnRT.anchoredPosition = new Vector2(-120, 44);
+        btnRT.sizeDelta = new Vector2(200, 52);
+        MakeLabel(btnGO.transform, "BtnLabel", "Next Hole ->", 20, Vector2.zero);
+
+        // Back to House 按钮（右）
+        var btnHouseGO  = new GameObject("Btn_BackToHouse");
+        btnHouseGO.transform.SetParent(rpGO.transform, false);
+        btnHouseGO.AddComponent<Image>().color = new Color(0.2f, 0.4f, 0.7f);
+        var btnHouse    = btnHouseGO.AddComponent<Button>();
+        var btnHouseRT  = btnHouseGO.GetComponent<RectTransform>();
+        btnHouseRT.anchorMin = btnHouseRT.anchorMax = new Vector2(0.5f, 0f);
+        btnHouseRT.anchoredPosition = new Vector2(100, 44);
+        btnHouseRT.sizeDelta = new Vector2(200, 52);
+        MakeLabel(btnHouseGO.transform, "BtnLabel", "Back to House", 20, Vector2.zero);
+
         rpGO.SetActive(false);
 
         // ── 自动绑定 UIManager ───────────────────────────────────
-        var ui = Object.FindFirstObjectByType<UIManager>();
+        var ui = Object.FindAnyObjectByType<UIManager>();
         if (ui != null)
         {
             ui.textHole         = tHole.GetComponent<TMP_Text>();
@@ -116,6 +131,7 @@ public static class UIBuilder
             ui.textResultTitle  = tTitle.GetComponent<TMP_Text>();
             ui.textResultDetail = tDetail.GetComponent<TMP_Text>();
             ui.btnNextHole      = btn;
+            ui.btnBackToHouse   = btnHouse;
             EditorUtility.SetDirty(ui);
             Debug.Log("✅ UIManager 所有字段已自动绑定！");
         }

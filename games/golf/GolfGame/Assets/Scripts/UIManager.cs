@@ -25,6 +25,7 @@ public class UIManager : MonoBehaviour
     public TMP_Text   textResultTitle;
     public TMP_Text   textResultDetail;
     public Button     btnNextHole;
+    public Button     btnBackToHouse;   // 返回小屋按钮
 
     void Awake() => Instance = this;
 
@@ -34,9 +35,11 @@ public class UIManager : MonoBehaviour
         if (powerPanel  != null) powerPanel.SetActive(false);
         if (arcPanel    != null) arcPanel.SetActive(false);
 
-        // 绑定 Next Hole 按钮
-        if (btnNextHole != null)
+        // 绑定按钮
+        if (btnNextHole    != null)
             btnNextHole.onClick.AddListener(() => GameManager.Instance?.NextHole());
+        if (btnBackToHouse != null)
+            btnBackToHouse.onClick.AddListener(SceneLoader.LoadHouse);
     }
 
     void Update()
@@ -99,9 +102,12 @@ public class UIManager : MonoBehaviour
                        diff ==  0   ? "PAR"          :
                        diff ==  1   ? "BOGEY"        : "KEEP GOING!";
 
-        Debug.Log($"[Hole] {title}  {strokes} strokes (par {par})");
+        int reward = strokes == 1 ? 50 : diff <= -2 ? 40 : diff == -1 ? 30 : diff == 0 ? 20 : 10;
+        int total  = SaveSystem.Instance?.Data.coins ?? 0;
+        Debug.Log($"[Hole] {title}  {strokes} strokes (par {par})  +{reward} coins");
         if (textResultTitle  != null) textResultTitle.text  = title;
-        if (textResultDetail != null) textResultDetail.text = $"{strokes} strokes  (par {par})";
+        if (textResultDetail != null) textResultDetail.text =
+            $"{strokes} strokes  (par {par})\n+{reward} coins  |  Total: {total}";
         if (resultPanel      != null) resultPanel.SetActive(true);
     }
 }

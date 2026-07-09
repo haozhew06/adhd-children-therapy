@@ -23,8 +23,19 @@
 │   │           │   ├── BallController.cs
 │   │           │   ├── CameraController.cs
 │   │           │   ├── DirectionArrow.cs
-│   │           │   └── UIManager.cs
-│   │           └── Scenes/GolfScene.unity
+│   │           │   ├── UIManager.cs
+│   │           │   ├── SaveSystem.cs         ← 全局存档单例
+│   │           │   ├── PlayerData.cs         ← 存档数据结构
+│   │           │   ├── SceneLoader.cs        ← 场景切换工具
+│   │           │   ├── HouseManager.cs       ← 小屋场景管理
+│   │           │   ├── ForestUIManager.cs    ← 森林场景UI
+│   │           │   ├── ForestPlayerController.cs ← 森林玩家移动
+│   │           │   ├── AnimalController.cs   ← 动物AI+收服
+│   │           │   └── AnimalSpawner.cs      ← 随机生成动物
+│   │           └── Scenes/
+│   │               ├── GolfScene.unity       ← 高尔夫（完成）
+│   │               ├── HouseScene.unity      ← 小屋枢纽（完成）
+│   │               └── ForestScene.unity     ← 森林收服（完成）
 ```
 
 ---
@@ -33,10 +44,26 @@
 
 - **Unity**: 6.5 (6000.5.2f1)，URP，Apple Silicon Mac
 - **Input System**: Active Input Handling → Both
+- **美术风格**: Low Poly（已导入 Low-Poly Simple Nature Pack）
 
 ---
 
-## 游戏机制
+## 平台架构
+
+```
+ForestScene ←→ HouseScene ←→ GolfScene
+                   ↕
+              SaveSystem（DontDestroyOnLoad）
+```
+
+### 存档系统（SaveSystem.cs）
+- 存储路径：Application.persistentDataPath/playerdata.json
+- 内容：coins（积分）、collectedAnimals（动物列表）、unlockedItems（解锁装饰）
+- 每个场景都有 SaveSystem GameObject（Awake 自动去重）
+
+---
+
+## 高尔夫游戏机制
 
 ### 三阶段击球（空格键依次锁定）
 
@@ -50,59 +77,50 @@ Idle → Direction → Arc → Power → Flying → Done
 | Arc | 锁定击球弧度（0=平射，1=高弧） | 绿色，仰角摆动 |
 | Power | 锁定击球力度 | 绿色，长度随力度增长 |
 
+### 积分奖励
+| 成绩 | 积分 |
+|------|------|
+| Hole in One | 50 |
+| Eagle | 40 |
+| Birdie | 30 |
+| Par | 20 |
+| Bogey+ | 10 |
+
 ### EEG 接口
 ```csharp
-GameManager.Instance.TriggerLock(); // 脑电波峰值时调用，替代空格键
+GameManager.Instance.TriggerLock();     // 高尔夫：替代空格键
+animalController.TriggerFocus(true);    // 森林：替代凝视
 ```
 
 ---
 
-## 场景对象
+## 森林场景机制
 
-| 对象 | 关键设置 |
-|------|---------|
-| Plane | 材质 GrassMat（绿色） |
-| Ball | Rigidbody: Drag=1.5, AngularDrag=2；材质 BallMat（白色） |
-| Hole | CapsuleCollider IsTrigger=true，Tag="Hole"；材质 HoleMat（黑色） |
-| GameManager | 挂 GameManager + UIManager |
-| DirectionArrow | 挂 LineRenderer（材质 Sprites-Default）+ DirectionArrow |
-| Canvas | UIBuilder 自动生成，Screen Space Overlay |
+- 玩家用 WASD 移动，鼠标左右转视角
+- 动物出现在玩家周围，按住 Space 凝视 N 秒后收服
+- 收服后存入 SaveSystem，跨场景持久化
+- AnimalSpawner 每 8 秒检查，最多同时 3 只动物
 
 ---
 
-## 脚本说明
+## 小屋场景
 
-### GameManager.cs
-- `Phase`：Idle / Direction / Arc / Power / Flying / Done
-- `NextHole()`：holeNumber++，重置球和分数
-- `TriggerLock()`：EEG 接口
-
-### BallController.cs
-- `Launch(angleYDeg, power, arc, maxForce)` — arc 控制 Y 分量 Lerp(0.05, 0.65)
-- 停止检测速度阈值 stopThreshold = 0.08
-
-### DirectionArrow.cs
-- Direction：黄色，水平，固定长度
-- Arc：绿色，仰角随 ArcValue 实时摆动
-- Power：绿色，仰角锁定，长度随 PowerValue 增长
-
-### UIManager.cs
-- 所有字段 null-safe，无 UI 时回退 Debug.Log
-- `btnNextHole.onClick` 在 Start() 绑定 → `GameManager.NextHole()`
-
-### UIBuilder.cs（Editor）
-- **Tools → ⛳ Build Golf UI**：删旧 Canvas 重建，自动绑定所有字段
-- 弧度条：竖向，右侧；力度条：横向，底部
+- 显示当前积分（Coins）和收服动物数（Animals）
+- Go to Forest 按钮 → ForestScene
+- Play Golf 按钮 → GolfScene
+- 商店系统（HouseManager.ShopItem[]）：花积分解锁装饰
 
 ---
 
 ## 待办
 
-- [ ] 球飞出边界（Out of Bounds）处理
+- [ ] Low Poly 动物素材（替换临时 Capsule）
+- [ ] AnimalSpawner 接入真实动物 Prefab
+- [ ] 小屋装修商店 UI 完善
+- [ ] 高尔夫 Out of Bounds 检测
 - [ ] 击球 / 进洞音效
-- [ ] 多个球洞
-- [ ] 弹道预测虚线
-- [ ] EEG 适配层
+- [ ] 多个球洞场景
+- [ ] EEG 适配层实现
 
 ---
 
@@ -117,8 +135,18 @@ GameManager.Instance.TriggerLock(); // 脑电波峰值时调用，替代空格�
 - 修复 Input System 冲突、UIManager null 引用
 
 ### Session 3
-- 球减速修复（Drag/AngularDrag）
+- 球减速修复（Linear Damping/Angular Damping）
 - Canvas UI 完成：HUD / 提示 / 力度条 / 弧度条（竖向）/ 结算面板
-- 第三阶段改为弧度（击球仰角），顺序：Direction → Arc → Power
-- 箭头可视化：Arc 仰角摆动，Power 长度变化
-- 场景材质、Next Hole 按钮、LineRenderer 材质修复
+- 第三阶段改为弧度（仰角），顺序：Direction → Arc → Power
+- 箭头可视化、Next Hole 按钮、LineRenderer 材质修复
+- 成功推送 GitHub
+
+### Session 4
+- 平台整体架构设计（Low Poly 风格）
+- 实现 SaveSystem + PlayerData（跨场景存档）
+- 实现 SceneLoader、ForestPlayerController
+- 实现 AnimalController（凝视收服）、AnimalSpawner
+- 实现 HouseManager、ForestUIManager
+- 搭建 HouseScene（小屋枢纽）、ForestScene（Low Poly 森林）
+- 导入 Low-Poly Simple Nature Pack
+- **完整平台循环跑通**：高尔夫赚积分 → 小屋显示 → 森林收服动物 → 跨场景存档
